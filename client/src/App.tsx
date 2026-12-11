@@ -14,6 +14,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { useAuthStore } from './store/authStore';
 import { apiFetch } from './lib/api';
 import SmoothScroll from './components/shared/SmoothScroll';
+import { Analytics } from '@vercel/analytics/react';
 
 const App = () => {
   const setUser = useAuthStore((state) => state.setUser);
@@ -43,6 +44,7 @@ const App = () => {
     <BrowserRouter>
       <SmoothScroll>
         <Routes>
+          <Analytics />
           <Route path='/' element={<Homee />} />
           <Route path='/homee' element={<Homee />} />
           <Route
