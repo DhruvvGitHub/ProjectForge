@@ -260,6 +260,7 @@ export const getTpoDashboardAnalytics = async (req: Request, res: Response) => {
 
     // Badges distribution
     const badgeDistribution = {
+      ELITE: submissions.filter((s) => s.badge === "ELITE").length,
       GOLD: submissions.filter((s) => s.badge === "GOLD").length,
       SILVER: submissions.filter((s) => s.badge === "SILVER").length,
       BRONZE: submissions.filter((s) => s.badge === "BRONZE").length,

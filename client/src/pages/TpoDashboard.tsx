@@ -28,6 +28,7 @@ interface TpoDashboardData {
     uniqueStudents: number
     averageScore: number
     badgeDistribution: {
+      ELITE: number
       GOLD: number
       SILVER: number
       BRONZE: number
@@ -39,7 +40,7 @@ interface TpoDashboardData {
     repoUrl: string
     status: string
     score: number | null
-    badge: 'GOLD' | 'SILVER' | 'BRONZE' | 'NEEDS_WORK' | null
+    badge:  'ELITE' | 'GOLD' | 'SILVER' | 'BRONZE' | 'NEEDS_WORK' | null
     createdAt: string
     student: {
       id: number
@@ -51,6 +52,7 @@ interface TpoDashboardData {
 }
 
 const badgeColorMap: Record<string, string> = {
+  ELITE: 'bg-purple-100 text-purple-800 border-purple-300',
   GOLD: 'bg-amber-100 text-amber-800 border-amber-300',
   SILVER: 'bg-slate-100 text-slate-800 border-slate-300',
   BRONZE: 'bg-orange-100 text-orange-800 border-orange-300',
@@ -245,6 +247,7 @@ const TpoDashboard = () => {
                   className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-blue-500"
                 >
                   <option value="ALL">All Badges</option>
+                  <option value="ELITE">Elite</option>
                   <option value="GOLD">Gold</option>
                   <option value="SILVER">Silver</option>
                   <option value="BRONZE">Bronze</option>

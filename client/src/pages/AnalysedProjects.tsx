@@ -22,11 +22,12 @@ interface SubmissionItem {
   repoUrl: string
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
   score: number | null
-  badge: 'GOLD' | 'SILVER' | 'BRONZE' | 'NEEDS_WORK' | null
+  badge: 'ELITE'| 'GOLD' | 'SILVER' | 'BRONZE' | 'NEEDS_WORK' | null
   createdAt: string
 }
 
 const badgeColorMap: Record<string, string> = {
+  ELITE: 'bg-purple-100 text-purple-800 border-purple-300',
   GOLD: 'bg-amber-100 text-amber-800 border-amber-300',
   SILVER: 'bg-slate-100 text-slate-800 border-slate-300',
   BRONZE: 'bg-orange-100 text-orange-800 border-orange-300',
