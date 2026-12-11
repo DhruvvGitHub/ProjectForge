@@ -1,4 +1,6 @@
 import os
+import sys
+import stat
 import shutil
 import tempfile
 import subprocess
@@ -30,6 +32,12 @@ class AnalyzeRequest(BaseModel):
     repoUrl: str
     callbackUrl: str
     callbackSecret: str
+
+def _handle_remove_readonly(func, path, _exc):
+    """Clear read-only attribute (e.g. Windows .git packfiles) and retry removal."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
 
 async def process_repository_analysis(req: AnalyzeRequest):
     temp_dir = tempfile.mkdtemp(prefix=f"forge_{req.submissionId}_")
@@ -100,10 +108,13 @@ async def process_repository_analysis(req: AnalyzeRequest):
     finally:
         # Clean up temporary cloned repository
         try:
-            shutil.rmtree(temp_dir, ignore_errors=True)
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(temp_dir, onexc=_handle_remove_readonly)
+            else:
+                shutil.rmtree(temp_dir, onerror=_handle_remove_readonly)
             print(f"[{req.submissionId}] Cleaned up temp workspace.")
-        except Exception:
-            pass
+        except Exception as cleanup_err:
+            print(f"[{req.submissionId}] Cleanup warning: {cleanup_err}")
 
 @app.get("/health")
 def health():
