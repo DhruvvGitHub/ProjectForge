@@ -89,10 +89,10 @@ const Homee = () => {
                   <span className="h-3 w-3 rounded-full bg-amber-400" />
                   <span className="h-3 w-3 rounded-full bg-emerald-400" />
                 </div>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="min-w-0 truncate text-center font-mono text-[11px] text-slate-500">
                   projectforge-eval-report: fullstack-ecommerce-app
                 </span>
-                <Badge variant="success" className="text-[10px] px-2 py-0.5">
+                <Badge variant="success" className="shrink-0 px-2 py-0.5 text-[10px]">
                   Live Audit
                 </Badge>
               </div>
@@ -146,7 +146,7 @@ const Homee = () => {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 text-[11px] text-slate-400 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
                     <span>Repository: GitHub Public</span>
                     <span>Commit Hash: 7e2f1a9</span>
                     <span>Branches: 4 Analyzed</span>
@@ -500,7 +500,7 @@ const Homee = () => {
                   <div className="bg-amber-400" style={{ width: '28%' }} title="Needs Polish" />
                   <div className="bg-rose-400" style={{ width: '10%' }} title="High Risk" />
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" /> 62% Ready
                   </span>

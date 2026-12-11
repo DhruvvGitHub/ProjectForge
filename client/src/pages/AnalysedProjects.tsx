@@ -101,14 +101,14 @@ const AnalysedProjects = () => {
                   key={sub.id}
                   className="flex flex-col justify-between gap-4 p-5 transition-shadow hover:shadow-md sm:flex-row sm:items-center"
                 >
-                  <div className="flex items-start gap-4">
+                  <div className="flex min-w-0 items-start gap-4">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
                       <FiCode className="h-5 w-5" />
                     </div>
 
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-slate-900">{repoBasename}</h4>
+                        <h4 className="break-all font-bold text-slate-900">{repoBasename}</h4>
                         <a
                           href={sub.repoUrl}
                           target="_blank"

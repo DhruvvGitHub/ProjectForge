@@ -300,7 +300,7 @@ const TpoDashboard = () => {
                           <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="px-5 py-4">
                               <p className="font-bold text-slate-900">{item.student.name}</p>
-                              <p className="text-xs text-slate-400 font-mono">
+                              <p className="max-w-[220px] break-all font-mono text-xs text-slate-400">
                                 {item.student.email}
                               </p>
                             </td>

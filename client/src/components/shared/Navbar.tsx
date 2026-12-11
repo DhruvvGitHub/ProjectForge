@@ -143,7 +143,7 @@ const Navbar = ({
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logo} alt="ProjectForge" className="h-8 w-8 object-contain" />
@@ -215,7 +215,7 @@ const Navbar = ({
 
               {/* ── Shadcn User Profile Card ── */}
               {isProfileOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-88 z-50 animate-in fade-in-50 zoom-in-95 duration-150">
+                <div className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] z-50 animate-in fade-in-50 zoom-in-95 duration-150">
                   <Card className="rounded-2xl border-slate-200/90 bg-white p-5 shadow-2xl shadow-slate-300/60">
                     {/* Card Header: Avatar + User Info */}
                     <div className="flex items-start gap-3.5 pb-4 border-b border-slate-100">
@@ -339,9 +339,9 @@ const Navbar = ({
           {/* Analyze Repo Action */}
           <Link
             to="/analyse"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/25 transition hover:bg-blue-700"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-500/25 transition hover:bg-blue-700 sm:px-4"
           >
-            Analyze Repo
+            <span className="max-[380px]:hidden">Analyze Repo</span>
             <FiArrowRight className="h-4 w-4" />
           </Link>
         </div>

@@ -141,7 +141,7 @@ const Leaderboard = () => {
                     isTopThree ? 'border-blue-200 bg-blue-50/20' : 'bg-white'
                   }`}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex min-w-0 items-center gap-4">
                     {/* Rank Circle */}
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-black text-sm ${
@@ -157,9 +157,9 @@ const Leaderboard = () => {
                       #{entry.rank}
                     </div>
 
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-bold text-slate-900">{entry.studentName}</h4>
+                        <h4 className="break-words font-bold text-slate-900">{entry.studentName}</h4>
                         {entry.graduationYear && (
                           <span className="text-[11px] font-medium text-slate-400">
                             Class of '{String(entry.graduationYear).slice(-2)}
@@ -168,7 +168,7 @@ const Leaderboard = () => {
                       </div>
 
                       <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                        <span className="font-mono text-slate-600 truncate max-w-xs">{repoBasename}</span>
+                        <span className="min-w-0 truncate font-mono text-slate-600 max-w-xs">{repoBasename}</span>
                         <a
                           href={entry.repoUrl}
                           target="_blank"

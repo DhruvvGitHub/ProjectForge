@@ -82,7 +82,7 @@ const ProjectReport = () => {
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/analyse"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
@@ -106,7 +106,7 @@ const ProjectReport = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Audited Submission #{sub.id}
               </span>
-              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">{sub.repoUrl}</h1>
+              <h1 className="mt-1 break-all text-xl font-extrabold text-slate-900 sm:text-2xl">{sub.repoUrl}</h1>
               <p className="mt-1 text-xs text-slate-500">
                 Analyzed on {new Date(sub.createdAt).toLocaleDateString()} for candidate{' '}
                 <span className="font-semibold text-slate-700">{sub.user?.name}</span>

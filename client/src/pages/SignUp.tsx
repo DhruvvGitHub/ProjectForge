@@ -524,7 +524,7 @@ const SignUp = () => {
                     </div>
 
                     {/* Institutional Security Badge */}
-                    <div className="border-t border-slate-100 pt-4 flex items-center justify-center gap-1.5 text-xs text-slate-400">
+                    <div className="flex items-start justify-center gap-1.5 border-t border-slate-100 pt-4 text-center text-xs text-slate-400">
                         <FiLock className="h-3.5 w-3.5" />
                         <span>Encrypted with 256-bit institutional security standards</span>
                     </div>
