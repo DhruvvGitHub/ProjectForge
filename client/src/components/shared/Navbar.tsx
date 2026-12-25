@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/authStore'
 import { apiFetch } from '@/lib/api'
 import {
@@ -57,14 +58,45 @@ const Navbar = ({
   const authUser = useAuthStore((state) => state.user)
   const clearUser = useAuthStore((state) => state.clearUser)
 
-  // Initialize user state from props or demo default
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     if (propUser) return propUser
     if (propIsLoggedIn !== undefined) {
       return propIsLoggedIn ? defaultDemoUser : null
     }
-    // Default demo session for immediate UI preview
-    return defaultDemoUser
+    if (authUser) {
+      return {
+        name: authUser.name,
+        email: authUser.email || '',
+        role: authUser.role === 'STUDENT' ? 'Student' : 'TPO',
+        university: authUser.university?.name || '',
+        gradYear: authUser.graduationYear ? String(authUser.graduationYear) : undefined,
+      }
+    }
+    return null
+  })
+
+  const { data: mySubmissionsData } = useQuery<{
+    submissions: Array<{ status: string; score: number | null }>
+  }>({
+    queryKey: ['my-submissions'],
+    queryFn: async () => {
+      const res = await apiFetch('/api/submissions/mine')
+      if (!res.ok) throw new Error('Failed to load submissions')
+      return res.json()
+    },
+    enabled: !!authUser && authUser.role === 'STUDENT' && propUser === undefined,
+  })
+
+  const { data: tpoStatsData } = useQuery<{
+    stats: { completedAudits: number; averageScore: number }
+  }>({
+    queryKey: ['tpo-profile-stats'],
+    queryFn: async () => {
+      const res = await apiFetch('/api/submissions/tpo/dashboard')
+      if (!res.ok) throw new Error('Failed to load TPO stats')
+      return res.json()
+    },
+    enabled: !!authUser && authUser.role === 'TPO' && propUser === undefined,
   })
 
   // Sync current user from props or auth store
@@ -78,16 +110,33 @@ const Navbar = ({
       return
     }
     if (authUser) {
+      let readinessScore: number | undefined = authUser.readinessScore
+      let projectsCount: number | undefined = authUser.auditedProjects
+
+      if (authUser.role === 'STUDENT' && mySubmissionsData?.submissions) {
+        const completed = mySubmissionsData.submissions.filter((s) => s.status === 'COMPLETED')
+        const scored = completed.filter((s) => s.score !== null)
+        projectsCount = completed.length
+        readinessScore =
+          scored.length > 0 ? Math.max(...scored.map((s) => s.score as number)) : undefined
+      } else if (authUser.role === 'TPO' && tpoStatsData?.stats) {
+        projectsCount = tpoStatsData.stats.completedAudits
+        readinessScore = tpoStatsData.stats.averageScore
+      }
+
       setCurrentUser({
         name: authUser.name,
-        email: '',
+        email: authUser.email || '',
         role: authUser.role === 'STUDENT' ? 'Student' : 'TPO',
         university: authUser.university?.name || '',
+        gradYear: authUser.graduationYear ? String(authUser.graduationYear) : undefined,
+        readinessScore,
+        projectsCount,
       })
     } else {
       setCurrentUser(null)
     }
-  }, [propIsLoggedIn, propUser, authUser])
+  }, [propIsLoggedIn, propUser, authUser, mySubmissionsData, tpoStatsData])
 
   // Click-outside listener to close the profile card
   useEffect(() => {
@@ -253,9 +302,14 @@ const Navbar = ({
                           <FaGraduationCap className="h-4 w-4 text-blue-600 shrink-0" />
                           <span className="truncate">{currentUser.university}</span>
                         </div>
-                        {currentUser.department && (
+                        {(currentUser.department || currentUser.gradYear) && (
                           <p className="mt-1 text-[11px] text-slate-500 pl-6">
-                            {currentUser.department} {currentUser.gradYear && `• Class of '${currentUser.gradYear.slice(-2)}`}
+                            {[
+                              currentUser.department,
+                              currentUser.gradYear ? `Class of '${currentUser.gradYear.slice(-2)}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
                           </p>
                         )}
                       </div>
@@ -265,11 +319,13 @@ const Navbar = ({
                     <div className="grid grid-cols-2 gap-2 my-3 text-center">
                       <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-2.5">
                         <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                          Readiness Score
+                          {currentUser.role === 'TPO' ? 'Campus Avg' : 'Readiness Score'}
                         </span>
                         <div className="mt-0.5 flex items-center justify-center gap-1 font-bold text-slate-900">
                           <FiCheckCircle className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>{currentUser.readinessScore || 87}</span>
+                          <span>
+                            {currentUser.readinessScore !== undefined ? currentUser.readinessScore : '—'}
+                          </span>
                           <span className="text-[10px] text-slate-400 font-normal">/ 100</span>
                         </div>
                       </div>
@@ -279,7 +335,7 @@ const Navbar = ({
                           Audited Projects
                         </span>
                         <span className="mt-0.5 block font-bold text-slate-900">
-                          {currentUser.projectsCount || 4} Verified
+                          {currentUser.projectsCount ?? 0} Verified
                         </span>
                       </div>
                     </div>

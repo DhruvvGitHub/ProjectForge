@@ -4,10 +4,13 @@ import { devtools } from 'zustand/middleware';
 export interface User {
   id: number;
   name: string;
+  email?: string;
   role: 'STUDENT' | 'TPO';
-  university: { id: number; name: string };
-  readinessScore: number,
-  auditedProjects: number
+  graduationYear?: number | null;
+  createdAt?: string;
+  university: { id: number; name: string; state?: string; district?: string };
+  readinessScore?: number;
+  auditedProjects?: number;
 }
 
 interface AuthState {
