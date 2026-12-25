@@ -5,6 +5,7 @@ export interface User {
   id: number;
   name: string;
   email?: string;
+  githubUsername?: string | null;
   role: 'STUDENT' | 'TPO';
   graduationYear?: number | null;
   createdAt?: string;
