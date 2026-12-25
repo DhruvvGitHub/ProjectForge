@@ -245,6 +245,7 @@ export const getMe = async (req: Request, res: Response) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        githubUsername: user.githubUsername,
         role: user.role,
         graduationYear: user.graduationYear,
         createdAt: user.createdAt,
@@ -324,6 +325,7 @@ export const updateMe = async (req: Request, res: Response) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        githubUsername: user.githubUsername,
         role: user.role,
         graduationYear: user.graduationYear,
         createdAt: user.createdAt,
@@ -465,15 +467,22 @@ export const githubAuthCallback = async (req: Request, res: Response) => {
     }
 
     const githubId = String(ghUser.id);
+    const githubUsername = (ghUser.login || "").trim();
     const displayName = (ghUser.name || ghUser.login || "GitHub User").trim();
 
     let user = await prisma.user.findUnique({ where: { githubId } });
+    if (user && githubUsername && user.githubUsername !== githubUsername) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { githubUsername },
+      });
+    }
     if (!user) {
       const byEmail = await prisma.user.findUnique({ where: { email } });
       if (byEmail) {
         user = await prisma.user.update({
           where: { id: byEmail.id },
-          data: { githubId },
+          data: { githubId, githubUsername: githubUsername || null },
         });
       }
     }
@@ -487,6 +496,7 @@ export const githubAuthCallback = async (req: Request, res: Response) => {
 
     const pendingToken = signGithubPendingToken({
       githubId,
+      githubUsername,
       name: displayName,
       email,
     });
@@ -577,6 +587,7 @@ export const completeGithubSignup = async (req: Request, res: Response) => {
           email: pending.email,
           password: null,
           githubId: pending.githubId,
+          githubUsername: pending.githubUsername || null,
           role: "STUDENT",
           universityId: uni.id,
           graduationYear: graduationYear ?? null,
@@ -598,6 +609,7 @@ export const completeGithubSignup = async (req: Request, res: Response) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        githubUsername: user.githubUsername,
         role: user.role,
         graduationYear: user.graduationYear,
         createdAt: user.createdAt,
@@ -607,5 +619,108 @@ export const completeGithubSignup = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("completeGithubSignup error:", error);
     return res.status(500).json({ error: "Failed to complete GitHub sign-up" });
+  }
+};
+
+// Simple in-memory cache for GitHub public repo listings (5 min TTL)
+interface CachedRepo {
+  id: number;
+  name: string;
+  fullName: string;
+  url: string;
+  description: string | null;
+  language: string | null;
+  stars: number;
+  isFork: boolean;
+  updatedAt: string;
+  defaultBranch: string;
+}
+
+const githubReposCache = new Map<string, { expiresAt: number; repos: CachedRepo[] }>();
+const REPOS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+// GET /api/auth/github/repos — fetch public repos for the logged-in GitHub user
+export const getMyGithubRepos = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { githubUsername: true },
+    });
+
+    if (!user?.githubUsername) {
+      return res.status(200).json({ connected: false, username: null, repos: [] });
+    }
+
+    const username = user.githubUsername;
+    const forceRefresh = req.query.refresh === "1";
+    const cached = githubReposCache.get(username);
+
+    if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
+      return res.status(200).json({ connected: true, username, repos: cached.repos });
+    }
+
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "ProjectForge",
+    };
+    if (process.env.GITHUB_PAT) {
+      headers.Authorization = `Bearer ${process.env.GITHUB_PAT}`;
+    }
+
+    const ghRes = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=100&type=owner`,
+      { headers }
+    );
+
+    if (ghRes.status === 403 || ghRes.status === 429) {
+      return res.status(429).json({
+        error: "GitHub API rate limit reached. Please paste the repo URL manually or try again shortly.",
+      });
+    }
+
+    if (!ghRes.ok) {
+      return res.status(502).json({ error: "Failed to fetch repositories from GitHub." });
+    }
+
+    const rawRepos = (await ghRes.json()) as Array<{
+      id: number;
+      name: string;
+      full_name: string;
+      html_url: string;
+      description: string | null;
+      language: string | null;
+      stargazers_count: number;
+      fork: boolean;
+      private: boolean;
+      updated_at: string;
+      default_branch: string;
+    }>;
+
+    const repos: CachedRepo[] = rawRepos
+      .filter((r) => !r.private)
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        fullName: r.full_name,
+        url: r.html_url,
+        description: r.description,
+        language: r.language,
+        stars: r.stargazers_count,
+        isFork: r.fork,
+        updatedAt: r.updated_at,
+        defaultBranch: r.default_branch || "main",
+      }));
+
+    githubReposCache.set(username, { expiresAt: Date.now() + REPOS_CACHE_TTL_MS, repos });
+
+    return res.status(200).json({ connected: true, username, repos });
+  } catch (error) {
+    console.error("getMyGithubRepos error:", error);
+    return res.status(500).json({ error: "Failed to load GitHub repositories" });
   }
 };

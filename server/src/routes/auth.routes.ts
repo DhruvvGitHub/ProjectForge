@@ -9,6 +9,7 @@ import {
   githubAuthCallback,
   getGithubPending,
   completeGithubSignup,
+  getMyGithubRepos,
 } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middlewares/requireAuth.js";
 
@@ -25,5 +26,6 @@ router.get("/github", githubAuthStart);
 router.get("/github/callback", githubAuthCallback);
 router.get("/github/pending", getGithubPending);
 router.post("/github/complete", completeGithubSignup);
+router.get("/github/repos", requireAuth, getMyGithubRepos);
 
 export default router;

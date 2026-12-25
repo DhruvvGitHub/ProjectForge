@@ -12,6 +12,7 @@ export function verifyToken(token: string) {
 
 export interface GithubPendingPayload {
   githubId: string;
+  githubUsername: string;
   name: string;
   email: string;
   purpose: 'github_signup';
