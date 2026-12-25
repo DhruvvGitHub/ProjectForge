@@ -12,9 +12,12 @@ import {
     FiArrowRight,
 } from 'react-icons/fi'
 import { RxCross2 } from "react-icons/rx";
+import { FaGithub } from 'react-icons/fa'
 import logo from '../assets/logo.png'
 import { useAuthStore } from '../store/authStore'
 import { apiFetch } from '../lib/api'
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 interface UniversityItem {
     id: number
@@ -513,6 +516,31 @@ const SignUp = () => {
                             {loading ? 'Creating Account...' : 'Create Account'}
                             <FiArrowRight className="h-4 w-4" />
                         </button>
+                    </div>
+
+                    {/* GitHub OAuth Option */}
+                    <div className="flex items-center gap-3 text-[11px] font-bold tracking-widest text-slate-400">
+                        <span className="h-px flex-1 bg-slate-200" />
+                        OR CONTINUE WITH
+                        <span className="h-px flex-1 bg-slate-200" />
+                    </div>
+
+                    <div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                window.location.href = `${API_BASE}/api/auth/github`
+                            }}
+                            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 transition hover:bg-slate-50 cursor-pointer"
+                        >
+                            <FaGithub className="h-4 w-4" />
+                            Continue with GitHub
+                        </button>
+                        {accountRole === 'TPO' && (
+                            <p className="mt-1.5 text-center text-[11px] text-slate-400">
+                                GitHub sign-up creates a Student account. Use the form above for TPO access.
+                            </p>
+                        )}
                     </div>
 
                     {/* Already have an account link */}

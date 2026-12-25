@@ -34,6 +34,8 @@ model User {
   email          String       @unique
   password       String?
   githubId       String?      @unique
+  githubUsername String??
+  githubId       String?      @unique
   role           Role
   universityId   Int
   university     University   @relation(fields: [universityId], references: [id])
