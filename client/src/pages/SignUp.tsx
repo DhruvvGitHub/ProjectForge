@@ -213,7 +213,7 @@ const SignUp = () => {
                                     type="password"
                                     value={tpoInviteCode}
                                     onChange={(e) => setTpoInviteCode(e.target.value)}
-                                    placeholder="Enter campus verification code (e.g. TPO_CAMPUS_2026)"
+                                    placeholder="Enter campus verification code"
                                     required
                                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 pr-10 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                                 />
