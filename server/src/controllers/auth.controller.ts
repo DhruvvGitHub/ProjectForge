@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+﻿import { Request, Response } from "express";
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -360,7 +360,7 @@ const SHORT_COOKIE_OPTIONS = {
   path: "/",
 };
 
-// GET /api/auth/github — redirect user to GitHub OAuth consent screen
+// GET /api/auth/github â€” redirect user to GitHub OAuth consent screen
 export const githubAuthStart = (_req: Request, res: Response) => {
   const clientId = process.env.GITHUB_CLIENT_ID;
   if (!clientId) {
@@ -383,7 +383,7 @@ export const githubAuthStart = (_req: Request, res: Response) => {
   return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
 };
 
-// GET /api/auth/github/callback — exchange code, link/login existing user or start onboarding
+// GET /api/auth/github/callback â€” exchange code, link/login existing user or start onboarding
 export const githubAuthCallback = async (req: Request, res: Response) => {
   const frontendUrl = getPrimaryFrontendUrl();
   const redirectWithError = (code: string) =>
@@ -512,7 +512,7 @@ export const githubAuthCallback = async (req: Request, res: Response) => {
   }
 };
 
-// GET /api/auth/github/pending — return prefilled GitHub info for onboarding step
+// GET /api/auth/github/pending â€” return prefilled GitHub info for onboarding step
 export const getGithubPending = (req: Request, res: Response) => {
   const token = req.cookies?.github_pending as string | undefined;
   if (!token) {
@@ -537,7 +537,7 @@ const completeGithubSchema = z.object({
   graduationYear: z.number().int().min(2000).max(2040).optional(),
 });
 
-// POST /api/auth/github/complete — finish creating a new STUDENT account after GitHub OAuth
+// POST /api/auth/github/complete â€” finish creating a new STUDENT account after GitHub OAuth
 export const completeGithubSignup = async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.github_pending as string | undefined;
@@ -639,7 +639,7 @@ interface CachedRepo {
 const githubReposCache = new Map<string, { expiresAt: number; repos: CachedRepo[] }>();
 const REPOS_CACHE_TTL_MS = 5 * 60 * 1000;
 
-// GET /api/auth/github/repos — fetch public repos for the logged-in GitHub user
+// GET /api/auth/github/repos â€” fetch public repos for the logged-in GitHub user
 export const getMyGithubRepos = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
@@ -725,281 +725,3 @@ export const getMyGithubRepos = async (req: Request, res: Response) => {
   }
 };
 
-// --- GITHUB OAUTH CONTROLLERS ---
-
-const getPrimaryFrontendUrl = () => {
-  const raw = (process.env.FRONTEND_URL || "http://localhost:5173").split(",")[0];
-  return (raw || "http://localhost:5173").trim().replace(/\/+$/, "");
-};
-
-const getGithubCallbackUrl = () => {
-  if (process.env.GITHUB_CALLBACK_URL) {
-    return process.env.GITHUB_CALLBACK_URL.trim();
-  }
-  const port = process.env.PORT || 5000;
-  return `http://localhost:${port}/api/auth/github/callback`;
-};
-
-const SHORT_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: (process.env.NODE_ENV === "production" ? "none" : "lax") as "none" | "lax",
-  path: "/",
-};
-
-// GET /api/auth/github — redirect user to GitHub OAuth consent screen
-export const githubAuthStart = (_req: Request, res: Response) => {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  if (!clientId) {
-    return res.redirect(`${getPrimaryFrontendUrl()}/login?error=github_not_configured`);
-  }
-
-  const state = crypto.randomBytes(16).toString("hex");
-  res.cookie("github_oauth_state", state, {
-    ...SHORT_COOKIE_OPTIONS,
-    maxAge: 10 * 60 * 1000, // 10 minutes
-  });
-
-  const params = new URLSearchParams({
-    client_id: clientId,
-    redirect_uri: getGithubCallbackUrl(),
-    scope: "read:user user:email",
-    state,
-  });
-
-  return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
-};
-
-// GET /api/auth/github/callback — exchange code, link/login existing user or start onboarding
-export const githubAuthCallback = async (req: Request, res: Response) => {
-  const frontendUrl = getPrimaryFrontendUrl();
-  const redirectWithError = (code: string) =>
-    res.redirect(`${frontendUrl}/login?error=${encodeURIComponent(code)}`);
-
-  try {
-    const code = typeof req.query.code === "string" ? req.query.code : "";
-    const state = typeof req.query.state === "string" ? req.query.state : "";
-    const storedState = req.cookies?.github_oauth_state as string | undefined;
-
-    res.clearCookie("github_oauth_state", SHORT_COOKIE_OPTIONS);
-
-    if (!code || !state || !storedState || state !== storedState) {
-      return redirectWithError("github_invalid_state");
-    }
-
-    const clientId = process.env.GITHUB_CLIENT_ID;
-    const clientSecret = process.env.GITHUB_CLIENT_SECRET;
-    if (!clientId || !clientSecret) {
-      return redirectWithError("github_not_configured");
-    }
-
-    // 1. Exchange authorization code for GitHub access token
-    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        client_id: clientId,
-        client_secret: clientSecret,
-        code,
-        redirect_uri: getGithubCallbackUrl(),
-      }),
-    });
-
-    if (!tokenRes.ok) {
-      return redirectWithError("github_token_exchange_failed");
-    }
-
-    const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string };
-    const accessToken = tokenData.access_token;
-    if (!accessToken) {
-      return redirectWithError("github_token_missing");
-    }
-
-    const ghHeaders = {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: "application/vnd.github+json",
-      "User-Agent": "ProjectForge",
-    };
-
-    // 2. Fetch GitHub profile
-    const userRes = await fetch("https://api.github.com/user", { headers: ghHeaders });
-    if (!userRes.ok) {
-      return redirectWithError("github_profile_failed");
-    }
-    const ghUser = (await userRes.json()) as {
-      id: number;
-      login: string;
-      name: string | null;
-      email: string | null;
-    };
-
-    // 3. Fetch verified primary email if not public on profile
-    let email = ghUser.email?.toLowerCase().trim() || "";
-    if (!email) {
-      const emailsRes = await fetch("https://api.github.com/user/emails", { headers: ghHeaders });
-      if (emailsRes.ok) {
-        const emails = (await emailsRes.json()) as Array<{
-          email: string;
-          primary: boolean;
-          verified: boolean;
-        }>;
-        const primaryVerified = emails.find((e) => e.primary && e.verified);
-        const anyVerified = emails.find((e) => e.verified);
-        email = (primaryVerified || anyVerified)?.email?.toLowerCase().trim() || "";
-      }
-    }
-
-    if (!email) {
-      return redirectWithError("github_email_unavailable");
-    }
-
-    const githubId = String(ghUser.id);
-    const displayName = (ghUser.name || ghUser.login || "GitHub User").trim();
-
-    // 4. Find existing user by githubId or email
-    let user = await prisma.user.findUnique({ where: { githubId } });
-    if (!user) {
-      const byEmail = await prisma.user.findUnique({ where: { email } });
-      if (byEmail) {
-        // Link GitHub account to existing email account
-        user = await prisma.user.update({
-          where: { id: byEmail.id },
-          data: { githubId },
-        });
-      }
-    }
-
-    if (user) {
-      const token = signToken({ userId: user.id, role: user.role });
-      setAuthCookie(res, token);
-      const target = user.role === "TPO" ? "/tpo-dashboard" : "/dashboard";
-      return res.redirect(`${frontendUrl}${target}`);
-    }
-
-    // 5. New user — store signed pending signup cookie and ask them to pick their university
-    const pendingToken = signGithubPendingToken({
-      githubId,
-      name: displayName,
-      email,
-    });
-    res.cookie("github_pending", pendingToken, {
-      ...SHORT_COOKIE_OPTIONS,
-      maxAge: 15 * 60 * 1000, // 15 minutes
-    });
-
-    return res.redirect(`${frontendUrl}/login?github=setup`);
-  } catch (error) {
-    console.error("GitHub OAuth callback error:", error);
-    return redirectWithError("github_auth_failed");
-  }
-};
-
-// GET /api/auth/github/pending — return prefilled GitHub info for university onboarding step
-export const getGithubPending = (req: Request, res: Response) => {
-  const token = req.cookies?.github_pending as string | undefined;
-  if (!token) {
-    return res.status(401).json({ error: "GitHub sign-up session expired. Please try again." });
-  }
-
-  try {
-    const pending = verifyGithubPendingToken(token);
-    return res.status(200).json({
-      name: pending.name,
-      email: pending.email,
-    });
-  } catch {
-    res.clearCookie("github_pending", SHORT_COOKIE_OPTIONS);
-    return res.status(401).json({ error: "GitHub sign-up session expired. Please try again." });
-  }
-};
-
-const completeGithubSchema = z.object({
-  universityId: z.number().int().positive("Please select a valid university"),
-  graduationYear: z.number().int().min(2000).max(2040).optional(),
-});
-
-// POST /api/auth/github/complete — finish creating a new STUDENT account after GitHub OAuth
-export const completeGithubSignup = async (req: Request, res: Response) => {
-  try {
-    const token = req.cookies?.github_pending as string | undefined;
-    if (!token) {
-      return res.status(401).json({ error: "GitHub sign-up session expired. Please try again." });
-    }
-
-    let pending;
-    try {
-      pending = verifyGithubPendingToken(token);
-    } catch {
-      res.clearCookie("github_pending", SHORT_COOKIE_OPTIONS);
-      return res.status(401).json({ error: "GitHub sign-up session expired. Please try again." });
-    }
-
-    const parseResult = completeGithubSchema.safeParse(req.body);
-    if (!parseResult.success) {
-      return res.status(400).json({
-        error: parseResult.error.issues[0]?.message || "Invalid input",
-      });
-    }
-
-    const { universityId, graduationYear } = parseResult.data;
-
-    const uni = await prisma.university.findUnique({ where: { id: universityId } });
-    if (!uni) {
-      return res.status(400).json({ error: "Selected university was not found" });
-    }
-
-    // Double-check account wasn't already created in the meantime
-    const existing = await prisma.user.findFirst({
-      where: {
-        OR: [{ githubId: pending.githubId }, { email: pending.email }],
-      },
-      include: {
-        university: {
-          select: { id: true, name: true, state: true, district: true },
-        },
-      },
-    });
-
-    const user =
-      existing ||
-      (await prisma.user.create({
-        data: {
-          name: pending.name,
-          email: pending.email,
-          password: null,
-          githubId: pending.githubId,
-          role: "STUDENT",
-          universityId: uni.id,
-          graduationYear: graduationYear ?? null,
-        },
-        include: {
-          university: {
-            select: { id: true, name: true, state: true, district: true },
-          },
-        },
-      }));
-
-    res.clearCookie("github_pending", SHORT_COOKIE_OPTIONS);
-
-    const authToken = signToken({ userId: user.id, role: user.role });
-    setAuthCookie(res, authToken);
-
-    return res.status(201).json({
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        graduationYear: user.graduationYear,
-        createdAt: user.createdAt,
-        university: user.university,
-      },
-    });
-  } catch (error) {
-    console.error("completeGithubSignup error:", error);
-    return res.status(500).json({ error: "Failed to complete GitHub sign-up" });
-  }
-};
